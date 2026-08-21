@@ -412,7 +412,11 @@ mod tests {
     fn set_start_leap_second() {
         let buf = get_dummy_header();
         let mut header = MSeed3Header::try_from(&buf[0..FIXED_HEADER_SIZE]).unwrap();
-        let start = Utc.with_ymd_and_hms(2016, 12, 31, 23, 59, 59).unwrap();
+        let start = chrono::NaiveDate::from_ymd_opt(2016, 12, 31)
+            .unwrap()
+            .and_hms_nano_opt(23, 59, 59, 1_900_000_000)
+            .unwrap()
+            .and_utc();
         header.set_start_from_utc(start);
         assert_eq!(header.nanosecond, 900_000_000);
         assert_eq!(header.second, 60);
