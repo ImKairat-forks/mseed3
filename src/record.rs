@@ -324,8 +324,8 @@ impl MSeed3Record {
     where
         W: std::io::Write,
     {
-        let mut header = self.header.clone();
-        header.crc = 0;
+        // let mut header = self.header.clone();
+        // header.crc = 0;
         let mut out = Vec::new();
         {
             let mut inner_buf = BufWriter::new(&mut out);

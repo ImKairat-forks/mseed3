@@ -53,7 +53,7 @@ fn test_ref_data() -> Result<(), MSeedError> {
         assert_eq!(first.header.format_version, json["FormatVersion"]);
         assert_eq!(first.header.flags, json["Flags"]["RawUInt8"]);
         assert_eq!(
-            first.header.get_start_as_iso(),
+            first.header.get_start_as_iso().unwrap(),
             json["StartTime"].as_str().unwrap()
         );
         assert_eq!(first.header.encoding.value(), json["EncodingFormat"]);

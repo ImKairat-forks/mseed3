@@ -127,18 +127,18 @@ impl MSeed3Header {
     }
 
     /// Start time as DateTime struct.
-    pub fn get_start_as_utc(&self) -> DateTime<Utc> {
-        Utc.yo(self.year as i32, self.day_of_year as u32)
-            .and_hms_nano(
-                self.hour as u32,
-                self.minute as u32,
-                self.second as u32,
-                self.nanosecond,
-            )
+    pub fn get_start_as_utc(&self) -> Result<DateTime<Utc>, MSeedError> {
+        let naive_date = NaiveDate::from_yo_opt(self.year as i32, self.day_of_year as u32)
+            .ok_or(MSeedError::InvalidDate(self.year as i32, self.day_of_year as u32))?;
+    
+        let naive_time = NaiveTime::from_hms_nano_opt(self.hour as u32, self.minute as u32, self.second as u32, self.nanosecond as u32)
+            .ok_or(MSeedError::InvalidTime(self.hour as u32, self.minute as u32, self.second as u32, self.nanosecond as u32))?;
+    
+        Ok(NaiveDateTime::new(naive_date, naive_time).and_utc())
     }
 
     pub fn set_start_from_utc(&mut self, start: DateTime<Utc>) {
-        let date = start.date();
+        let date = start.date_naive();
         let time = start.time();
 
         self.nanosecond = time.nanosecond() % 1_000_000_000;
@@ -150,10 +150,10 @@ impl MSeed3Header {
     }
 
     /// Start time as ISO8601 string
-    pub fn get_start_as_iso(&self) -> String {
-        let start = self.get_start_as_utc();
+    pub fn get_start_as_iso(&self) -> Result<String, MSeedError> {
+        let start = self.get_start_as_utc()?;
         //        start.format("%Y-%jT%H:%M:%S%.9fZ").to_string()
-        start.format("%Y-%m-%dT%H:%M:%S%.9fZ").to_string()
+        Ok(start.format("%Y-%m-%dT%H:%M:%S%.9fZ").to_string())
     }
 
     /// Format CRC as a hex string, like 0x106EAFA5
@@ -271,7 +271,7 @@ impl fmt::Display for MSeed3Header {
             self.get_record_size(),
             self.format_version
         )?;
-        writeln!(f, "             start time: {}", self.get_start_as_iso())?;
+        writeln!(f, "             start time: {}", self.get_start_as_iso().unwrap())?;
         writeln!(f, "      number of samples: {}", self.num_samples)?;
         writeln!(f, "       sample rate (Hz): {}", self.sample_rate_period)?;
         writeln!(f, "                  flags: [{:#010b}] 8 bits", self.flags)?;
@@ -412,9 +412,7 @@ mod tests {
     fn set_start_leap_second() {
         let buf = get_dummy_header();
         let mut header = MSeed3Header::try_from(&buf[0..FIXED_HEADER_SIZE]).unwrap();
-        let start = Utc
-            .ymd(2016, 12, 31)
-            .and_hms_nano(23, 59, 59, 1_900_000_000);
+        let start = Utc.with_ymd_and_hms(2016, 12, 31, 23, 59, 59).unwrap();
         header.set_start_from_utc(start);
         assert_eq!(header.nanosecond, 900_000_000);
         assert_eq!(header.second, 60);

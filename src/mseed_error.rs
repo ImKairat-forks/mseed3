@@ -28,10 +28,14 @@ pub enum MSeedError {
     UnknownEncoding(u8),
     #[error("Expected {0} bytes for {1} samples as encoding type {2} but header has data_length={3} bytes.",)]
     DataLength(u32, u32, u8, u32),
-    #[error("Date parsing error: `{0}`")]
+    #[error("Data parsing error: `{0}`")]
     ParseError(#[from] ParseError),
     #[error("MSeed3 compression/decompression error: `{0}`")]
     Compression(String),
+    #[error("invalid date: year={0}, day_of_year={1}")]
+    InvalidDate(i32, u32),
+    #[error("invalid time: {0}:{1}:{2}.{3}")]
+    InvalidTime(u32, u32, u32, u32),
     #[error("MSeed3 error: `{0}`")]
     Unknown(String),
 }
